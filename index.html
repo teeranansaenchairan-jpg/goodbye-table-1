@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ผังโต๊ะงาน Goodbye</title>
+
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 16px;
+  background: radial-gradient(circle at top, #1b2a4a, #0b132b);
+  color: #eaeaea;
+}
+
+.container {
+  background: rgba(255,255,255,0.92);
+  max-width: 900px;
+  margin: auto;
+  padding: 22px;
+  border-radius: 22px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+  color: #222;
+}
+
+.stage {
+  width: 100%;
+  max-width: 700px;
+  height: 85px;
+  margin: 20px auto 40px auto;
+  background: linear-gradient(135deg, #0f1c3f, #1f3c88);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 15px rgba(255,255,255,0.15),
+    0 12px 30px rgba(0,0,0,0.5);
+}
+
+.row {
+  margin-bottom: 28px;
+}
+
+.row-title {
+  font-size: 17px;
+  font-weight: bold;
+  margin-bottom: 12px;
+  color: #1f3c88;
+}
+
+/* ⭐ แก้ตรงนี้ */
+.tables {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+button {
+  width: 70px;
+  height: 44px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  font-weight: bold;
+  background: linear-gradient(135deg, #2f80ed, #56ccf2);
+  color: white;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+}
+
+button:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.1);
+}
+
+.booked {
+  background: linear-gradient(135deg, #5f5f5f, #3a3a3a);
+  color: #ddd;
+  cursor: not-allowed;
+  box-shadow: inset 0 0 6px rgba(255,255,255,0.15);
+}
+
+.booked:hover {
+  transform: none;
+}
+
+input {
+  padding: 10px;
+  width: 90%;
+  max-width: 280px;
+  border-radius: 12px;
+  border: 1px solid #bbb;
+  font-size: 15px;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 600px) {
+  h2 { font-size: 20px; }
+  .stage { height: 72px; font-size: 18px; }
+  button { width: 60px; height: 40px; font-size: 13px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h2>🎉 ผังโต๊ะจีนงาน Goodbye 🎉</h2>
+
+  <div style="margin-bottom:8px;">ชื่อผู้จอง</div>
+  <input type="text" id="name" placeholder="พิมพ์ชื่อของคุณ">
+
+  <div class="stage">🎤 เวที (Stage)</div>
+  <div id="layout"></div>
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw3hbLYmjgHkKSB5o9u5r7U4kyn3LUbQzz1Oqu_Am4-YQUVVq5n0BYEZKqwIJ1gD8dlPg/exec";
+
+const layout = {
+  A: ["A1","A2","A3","A4","A5"],
+  B: ["B1","B2","B3","B4","B5"],
+  C: ["C1","C2","C3","C4","C5"],
+  D: ["D1","D2"]
+};
+
+let bookedTables = [];
+
+function loadBookedTables() {
+  fetch(SCRIPT_URL)
+    .then(res => res.json())
+    .then(data => {
+      bookedTables = data;
+      renderLayout();
+    });
+}
+
+function renderLayout() {
+  const container = document.getElementById("layout");
+  container.innerHTML = "";
+
+  for (const row in layout) {
+    const rowDiv = document.createElement("div");
+    rowDiv.className = "row";
+
+    const title = document.createElement("div");
+    title.className = "row-title";
+    title.textContent = `แถว ${row}`;
+
+    const tablesDiv = document.createElement("div");
+    tablesDiv.className = "tables";
+
+    layout[row].forEach(table => {
+      const btn = document.createElement("button");
+      btn.textContent = table;
+
+      if (bookedTables.includes(table)) {
+        btn.classList.add("booked");
+        btn.disabled = true;
+      } else {
+        btn.onclick = () => bookTable(table, btn);
+      }
+
+      tablesDiv.appendChild(btn);
+    });
+
+    rowDiv.appendChild(title);
+    rowDiv.appendChild(tablesDiv);
+    container.appendChild(rowDiv);
+  }
+}
+
+function bookTable(table, btn) {
+  const name = document.getElementById("name").value.trim();
+  if (!name) return alert("กรุณาใส่ชื่อผู้จอง");
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({ name, table })
+  })
+  .then(res => res.text())
+  .then(result => {
+    if (result === "SUCCESS") {
+      alert("🎉 จองสำเร็จ!");
+      btn.classList.add("booked");
+      btn.disabled = true;
+    } else if (result === "TABLE_BOOKED") {
+      alert("โต๊ะนี้ถูกจองแล้ว");
+      loadBookedTables();
+    } else if (result === "ALREADY_BOOKED") {
+      alert("1 คนจองได้แค่ 1 โต๊ะ");
+    }
+  });
+}
+
+loadBookedTables();
+setInterval(loadBookedTables, 2000);
+</script>
+</body>
+</html>
